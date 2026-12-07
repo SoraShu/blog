@@ -4,13 +4,15 @@ import { z } from "astro/zod";
 import { CONTENT_BLOG_PATH, CONTENT_FRIENDS_PATH } from "@/config/site.config";
 
 const blog = defineCollection({
-  loader: glob({ pattern: "**/*.{md,mdx}", base: CONTENT_BLOG_PATH }),
+  // Keep both source files available for URL collision checks, including .md and .mdx siblings.
+  loader: glob({ pattern: "**/*.{md,mdx}", base: CONTENT_BLOG_PATH, generateId: ({ entry }) => entry }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
     pubDate: z.coerce.date(),
+    slug: z.string().optional(),
     updatedDate: z.coerce.date().optional(),
-    tags: z.array(z.string()).default([]),
+    tags: z.array(z.string().min(1)).default([]),
     draft: z.boolean().default(false),
     cover: z.string().optional(),
     author: z.string().optional(),

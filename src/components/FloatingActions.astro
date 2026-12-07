@@ -112,7 +112,6 @@ const homePath = locale === 'en' ? '/en' : '/';
       if (footer) {
         const footerRect = footer.getBoundingClientRect();
         const windowHeight = window.innerHeight;
-        const buttonsHeight = floatingActions.offsetHeight;
         
         // 当 footer 进入视口时
         if (footerRect.top < windowHeight) {

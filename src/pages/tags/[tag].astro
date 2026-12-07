@@ -2,48 +2,33 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostCard from "@/components/PostCard.astro";
 import { Badge } from "@/components/ui/badge";
-import { getCollection } from "astro:content";
-import { t, parsePostId } from "@/i18n";
+import { getPostsForLocale } from "@/lib/posts";
+import { t } from "@/i18n";
+import { getTagSlug } from "@/lib/tags";
 
 const locale = 'zh-CN';
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("blog", ({ data }) => !data.draft);
-  
-  // 为每个 baseId 选择合适的版本：优先中文，没有则用英文
-  const postsByBaseId = new Map<string, (typeof allPosts)[0]>();
-  allPosts.forEach((post) => {
-    const { baseId, locale: postLocale } = parsePostId(post.id);
-    const existing = postsByBaseId.get(baseId);
-    if (!existing || postLocale === 'zh-CN') {
-      postsByBaseId.set(baseId, post);
-    }
-  });
-  
-  const posts = Array.from(postsByBaseId.values());
+  const posts = await getPostsForLocale("zh-CN");
 
   // Get all unique tags
-  const tags = [...new Set(posts.flatMap((post) => post.data.tags || []))];
+  const tags = [...new Set(posts.flatMap(({ post }) => post.data.tags))];
 
   return tags.map((tag) => ({
-    params: { tag },
+    params: { tag: getTagSlug(tag) },
     props: {
       tag,
-      posts: posts
-        .filter((post) => post.data.tags?.includes(tag))
-        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
-      postsByBaseId,
+      posts: posts.filter(({ post }) => post.data.tags.includes(tag)),
     },
   }));
 }
 
 interface Props {
   tag: string;
-  posts: Awaited<ReturnType<typeof getCollection<"blog">>>;
-  postsByBaseId: Map<string, any>;
+  posts: Awaited<ReturnType<typeof getPostsForLocale>>;
 }
 
-const { tag, posts, postsByBaseId } = Astro.props;
+const { tag, posts } = Astro.props;
 ---
 
 <BaseLayout
@@ -72,8 +57,7 @@ const { tag, posts, postsByBaseId } = Astro.props;
 
     <div class="grid gap-6 md:grid-cols-2">
       {
-        posts.map((post) => {
-          const { baseId } = parsePostId(post.id);
+        posts.map(({ post, baseId }) => {
           return (
             <PostCard
               title={post.data.title}

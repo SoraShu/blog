@@ -2,46 +2,30 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostCard from "@/components/PostCard.astro";
 import { Badge } from "@/components/ui/badge";
-import { getCollection } from "astro:content";
-import { t, parsePostId } from "@/i18n";
+import { getPostsForLocale } from "@/lib/posts";
+import { t } from "@/i18n";
+import { getTagSlug } from "@/lib/tags";
 
 const locale = 'en';
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("blog", ({ data }) => !data.draft);
-  
-  // 创建博文 ID 映射（基础 ID -> 最佳版本）- 优先英文
-  const postMap = new Map<string, typeof allPosts[0]>();
-  allPosts.forEach((post) => {
-    const { baseId, locale: postLocale } = parsePostId(post.id);
-    const existing = postMap.get(baseId);
-    
-    if (!existing) {
-      postMap.set(baseId, post);
-    } else if (postLocale === 'en') {
-      postMap.set(baseId, post);
-    }
-  });
-  
-  const posts = Array.from(postMap.values());
+  const posts = await getPostsForLocale("en");
 
   // Get all unique tags
-  const tags = [...new Set(posts.flatMap((post) => post.data.tags || []))];
+  const tags = [...new Set(posts.flatMap(({ post }) => post.data.tags))];
 
   return tags.map((tag) => ({
-    params: { tag },
+    params: { tag: getTagSlug(tag) },
     props: {
       tag,
-      posts: posts
-        .filter((post) => post.data.tags?.includes(tag))
-        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()),
+      posts: posts.filter(({ post }) => post.data.tags.includes(tag)),
     },
   }));
 }
 
 interface Props {
   tag: string;
-  posts: Awaited<ReturnType<typeof getCollection<"blog">>>;
+  posts: Awaited<ReturnType<typeof getPostsForLocale>>;
 }
 
 const { tag, posts } = Astro.props;
@@ -73,8 +57,7 @@ const { tag, posts } = Astro.props;
 
     <div class="grid gap-6 md:grid-cols-2">
       {
-        posts.map((post) => {
-          const { baseId } = parsePostId(post.id);
+        posts.map(({ post, baseId }) => {
           const href = `/en/posts/${baseId}`;
           return (
             <PostCard

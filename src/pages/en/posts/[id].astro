@@ -1,59 +1,30 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import PostLayout from "@/layouts/PostLayout.astro";
 import LanguageNotice from "@/components/LanguageNotice.astro";
-import { parsePostId } from "@/i18n";
+import { getPostsForLocale } from "@/lib/posts";
 
 const locale = 'en';
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection("blog", ({ data }) => !data.draft);
-  
-  // 为每个基础 ID 生成路径
-  const baseIds = new Set<string>();
-  allPosts.forEach((post) => {
-    const { baseId } = parsePostId(post.id);
-    baseIds.add(baseId);
-  });
-  
-  return Array.from(baseIds).map((baseId) => ({
-    params: { id: baseId },
-    props: { baseId, allPosts },
-  }));
+  const posts = await getPostsForLocale("en");
+  return posts.map((entry) => ({ params: { id: entry.baseId }, props: entry }));
 }
 
-const { baseId, allPosts } = Astro.props;
-
-// 查找英文版本和中文版本
-const enPost = allPosts.find((post: any) => {
-  const { baseId: postBaseId, locale: postLocale } = parsePostId(post.id);
-  return postBaseId === baseId && postLocale === 'en';
-});
-const zhPost = allPosts.find((post: any) => {
-  const { baseId: postBaseId, locale: postLocale } = parsePostId(post.id);
-  return postBaseId === baseId && postLocale === 'zh-CN';
-});
-
-// 优先显示英文版本，如果没有则显示中文版本
-const post = enPost || zhPost;
-const hasAlternate = !!zhPost && !!enPost;
-const showingOriginal = !enPost && !!zhPost;
-
-// 确定要显示的内容
-const displayPost = post!;
+const { baseId, post, hasAlternate, showingFallback } = Astro.props;
 const alternateUrl = `/posts/${baseId}`;
 
-const { Content, headings } = await render(displayPost);
+const { Content, headings } = await render(post);
 ---
 
-<PostLayout frontmatter={displayPost.data} headings={headings} locale={locale}>
-  {(hasAlternate || showingOriginal) && (
+<PostLayout frontmatter={post.data} headings={headings} locale={locale}>
+  {(hasAlternate || showingFallback) && (
     <LanguageNotice
       locale={locale}
       hasAlternate={hasAlternate}
       alternateUrl={alternateUrl}
       alternateLocale="zh-CN"
-      showingFallback={showingOriginal}
+      showingFallback={showingFallback}
     />
   )}
   <Content />

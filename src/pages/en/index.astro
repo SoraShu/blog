@@ -1,32 +1,14 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PostCard from "@/components/PostCard.astro";
-import { getCollection } from "astro:content";
+import { getPostsForLocale } from "@/lib/posts";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/config/site.config";
-import { t, parsePostId } from "@/i18n";
+import { t } from "@/i18n";
 
 const locale = 'en';
 
-// 获取所有非草稿博文
-const allPosts = await getCollection("blog", ({ data }) => !data.draft);
+const posts = (await getPostsForLocale(locale)).slice(0, 6);
 
-// 创建博文 ID 映射（基础 ID -> 最佳版本）
-const postMap = new Map<string, typeof allPosts[0]>();
-allPosts.forEach((post) => {
-  const { baseId, locale: postLocale } = parsePostId(post.id);
-  const existing = postMap.get(baseId);
-  
-  // 优先显示英文版本，如果没有则显示中文版本
-  if (!existing) {
-    postMap.set(baseId, post);
-  } else if (postLocale === 'en') {
-    postMap.set(baseId, post);
-  }
-});
-
-const posts = Array.from(postMap.values())
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
-  .slice(0, 6);
 ---
 
 <BaseLayout title={t('page.home.title', locale)} description={SITE_DESCRIPTION} locale={locale}>
@@ -49,8 +31,7 @@ const posts = Array.from(postMap.values())
 
       <div class="grid gap-6 md:grid-cols-2">
         {
-          posts.map((post) => {
-            const { baseId } = parsePostId(post.id);
+          posts.map(({ post, baseId }) => {
             const href = `/en/posts/${baseId}`;
             return (
               <PostCard

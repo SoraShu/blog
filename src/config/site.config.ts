@@ -17,7 +17,7 @@ export const SITE_TITLE = import.meta.env.SITE_TITLE || "My Blog";
 export const SITE_DESCRIPTION = import.meta.env.SITE_DESCRIPTION || "A modern blog built with Astro and shadcn/ui";
 
 /** 站点 URL（不带尾部斜杠） */
-export const SITE_URL = import.meta.env.SITE_URL || "https://yourdomain.com";
+export const SITE_URL = import.meta.env.SITE;
 
 /** 站点作者 */
 export const SITE_AUTHOR = import.meta.env.SITE_AUTHOR || "Blog Author";

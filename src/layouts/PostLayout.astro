@@ -10,6 +10,7 @@ import FloatingActions from "@/components/FloatingActions.astro";
 import AINotice from "@/components/AINotice.astro";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
+import { getTagPath } from "@/lib/tags";
 import { SITE_AUTHOR } from "@/config/site.config";
 import { t, type Locale } from "@/i18n";
 
@@ -40,7 +41,6 @@ const {
   aiGenerated,
 } = frontmatter;
 
-const tagsBasePath = locale === 'en' ? '/en/tags' : '/tags';
 ---
 
 <BaseLayout
@@ -84,7 +84,7 @@ const tagsBasePath = locale === 'en' ? '/en/tags' : '/tags';
         tags.length > 0 && (
           <div class="flex flex-wrap gap-2 mt-4">
             {tags.map((tag) => (
-              <a href={`${tagsBasePath}/${tag}`}>
+              <a href={getTagPath(tag, locale)}>
                 <Badge variant="secondary">{tag}</Badge>
               </a>
             ))}
