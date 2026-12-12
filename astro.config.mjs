@@ -37,7 +37,8 @@ export default defineConfig({
     platformProxy: {
       enabled: true,
     },
-    imageService: 'cloudflare',
+    // Serve prerendered images from dist without requiring Cloudflare Image Transformations.
+    imageService: 'compile',
   }),
   vite: {
     plugins: [tailwindcss()],
